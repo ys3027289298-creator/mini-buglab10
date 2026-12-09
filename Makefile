@@ -29,9 +29,13 @@ build/$(MODE)/test_%: tests/test_%.c $(OBJS) | build/$(MODE)
 run: all
 	@for t in $(TESTS); do echo "== $$t"; ./$$t; echo "exit=$$?"; done
 
+# segmerge 八条验收一键驱动：O2 严格 30ns 闸门 + O0 + ASan/UBSan + 全量回归
+segmerge-accept:
+	bash scripts/verify_segmerge.sh
+
 clean:
 	rm -rf build
 
 -include $(wildcard build/*/*.d)
 
-.PHONY: all run clean
+.PHONY: all run clean segmerge-accept
