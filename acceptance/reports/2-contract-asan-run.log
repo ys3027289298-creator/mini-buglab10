@@ -1,0 +1,10 @@
+dentcache: 32-char lookup=9 (expect 9)
+dentcache: three 32-char names all resolved (inos 101/102/103)
+dentcache: lengths 1..64 every tier passed (isolated + coexist)
+dentcache: distinct-name / no-alias checks passed
+dentcache: duplicate-add idempotency passed
+dentcache: 10000 random names all found, zero aliasing
+dentcache: hit counters/stats passed (hits=7 misses=1)
+dentcache: null-argument guards passed
+
+dentcache contract: 10744 checks, 0 failures -> ALL PASS

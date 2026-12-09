@@ -1,0 +1,121 @@
+dentcache acceptance @ 20261210-052156
+root=/home/ys/feedback/uidreczz28jVH1ZeumH cc=gcc
+gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+Linux zz 6.18.33.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun 18 21:54:43 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+
+===== [1] contract-asan =====
+CMD: make build/asan/test_dentcache
+make: 'build/asan/test_dentcache' is up to date.
+RESULT PASS  contract-asan (log: /home/ys/feedback/uidreczz28jVH1ZeumH/acceptance/reports/1-contract-asan.log)
+
+===== [2] contract-asan-run =====
+CMD: /home/ys/feedback/uidreczz28jVH1ZeumH/build/asan/test_dentcache
+dentcache: 32-char lookup=9 (expect 9)
+dentcache: three 32-char names all resolved (inos 101/102/103)
+dentcache: lengths 1..64 every tier passed (isolated + coexist)
+dentcache: distinct-name / no-alias checks passed
+dentcache: duplicate-add idempotency passed
+dentcache: 10000 random names all found, zero aliasing
+dentcache: hit counters/stats passed (hits=7 misses=1)
+dentcache: null-argument guards passed
+
+dentcache contract: 10744 checks, 0 failures -> ALL PASS
+RESULT PASS  contract-asan-run (log: /home/ys/feedback/uidreczz28jVH1ZeumH/acceptance/reports/2-contract-asan-run.log)
+
+===== [3] contract-o2-build =====
+CMD: gcc -std=c11 -O2 -Wall -Wextra -D_POSIX_C_SOURCE=200809L -I/home/ys/feedback/uidreczz28jVH1ZeumH/include /home/ys/feedback/uidreczz28jVH1ZeumH/tests/test_dentcache.c /home/ys/feedback/uidreczz28jVH1ZeumH/src/dentcache.c -o /home/ys/feedback/uidreczz28jVH1ZeumH/acceptance/build/test_dentcache_o2
+RESULT PASS  contract-o2-build (log: /home/ys/feedback/uidreczz28jVH1ZeumH/acceptance/reports/3-contract-o2-build.log)
+
+===== [4] contract-o2-run =====
+CMD: /home/ys/feedback/uidreczz28jVH1ZeumH/acceptance/build/test_dentcache_o2
+dentcache: 32-char lookup=9 (expect 9)
+dentcache: three 32-char names all resolved (inos 101/102/103)
+dentcache: lengths 1..64 every tier passed (isolated + coexist)
+dentcache: distinct-name / no-alias checks passed
+dentcache: duplicate-add idempotency passed
+dentcache: 10000 random names all found, zero aliasing
+dentcache: hit counters/stats passed (hits=7 misses=1)
+dentcache: null-argument guards passed
+
+dentcache contract: 10744 checks, 0 failures -> ALL PASS
+RESULT PASS  contract-o2-run (log: /home/ys/feedback/uidreczz28jVH1ZeumH/acceptance/reports/4-contract-o2-run.log)
+
+===== [5] perf-build =====
+CMD: gcc -std=c11 -O2 -Wall -Wextra -D_POSIX_C_SOURCE=200809L -I/home/ys/feedback/uidreczz28jVH1ZeumH/include /home/ys/feedback/uidreczz28jVH1ZeumH/acceptance/dentcache_bench.c /home/ys/feedback/uidreczz28jVH1ZeumH/src/dentcache.c -o /home/ys/feedback/uidreczz28jVH1ZeumH/acceptance/build/dn_bench_o2
+RESULT PASS  perf-build (log: /home/ys/feedback/uidreczz28jVH1ZeumH/acceptance/reports/5-perf-build.log)
+
+===== [6] perf-run =====
+CMD: /home/ys/feedback/uidreczz28jVH1ZeumH/acceptance/build/dn_bench_o2
+entries=10000 (expect 10000)
+checksum=2604494999999
+add samples (ns/op): 24.18 22.76 26.73 -> median 24.18 (budget <= 40)
+lookup samples (ns/op): 27.91 23.91 -> best 23.91 (budget <= 35)
+lookup counted  :    23.70 ns/op  (reference)
+lookup short9  :    11.31 ns/op  (reference)
+lookup L32 x3  :     6.37 ns/op  (reference)
+long32 three names all found: YES
+hit_count[names[0]]=500 (expect 500)
+stats: entries=10000 lookups=5000000 misses=0
+BENCH RESULT: PASS
+
+===== warm rerun =====
+entries=10000 (expect 10000)
+checksum=2604494999999
+add samples (ns/op): 31.20 28.71 26.36 -> median 28.71 (budget <= 40)
+lookup samples (ns/op): 23.00 24.53 -> best 23.00 (budget <= 35)
+lookup counted  :    27.52 ns/op  (reference)
+lookup short9  :    10.97 ns/op  (reference)
+lookup L32 x3  :     6.36 ns/op  (reference)
+long32 three names all found: YES
+hit_count[names[0]]=500 (expect 500)
+stats: entries=10000 lookups=5000000 misses=0
+BENCH RESULT: PASS
+RESULT PASS  perf-run (log: /home/ys/feedback/uidreczz28jVH1ZeumH/acceptance/reports/6-perf-run.log)
+
+===== [7] server-build =====
+CMD: bash /home/ys/feedback/uidreczz28jVH1ZeumH/server/build.sh
+built /home/ys/feedback/uidreczz28jVH1ZeumH/acceptance/build/dentcache_server
+RESULT PASS  server-build (log: /home/ys/feedback/uidreczz28jVH1ZeumH/acceptance/reports/7-server-build.log)
+
+===== [8] product-e2e =====
+CMD: python3 -I /home/ys/feedback/uidreczz28jVH1ZeumH/acceptance/dentcache_e2e.py
+== e2e workspace: /tmp/dentcache-e2e-eei_l3ag
+== server port: 45715
+  PASS GET /api/health -> ok
+  PASS POST 32-char name 1 -> created (status=200, b'{"ok":true,"created":true,"name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1","ino":101}')
+  PASS POST 32-char name 2 -> created (status=200, b'{"ok":true,"created":true,"name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2","ino":102}')
+  PASS POST 32-char name 3 -> created (status=200, b'{"ok":true,"created":true,"name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa3","ino":103}')
+  PASS duplicate add of same 32-char name is idempotent (created=false)
+  PASS lookup 32-char name ...1 -> ino 101 (got 101)
+  PASS lookup 32-char name ...2 -> ino 102 (got 102)
+  PASS lookup 32-char name ...3 -> ino 103 (got 103)
+  PASS long names never alias each other
+  PASS 64-char fixture length
+  PASS POST 64-char name
+  PASS lookup 64-char name -> 6400
+  PASS 63-char prefix distinct from 64-char name
+  PASS 64-char name still -> 6400 (not prefix)
+  PASS 65-char name rejected with 400
+  PASS missing name -> found=false, ino=-1
+  PASS /api/entries JSON (ctype=application/json; charset=utf-8)
+  PASS exactly 5 rows (3 long + L64 + prefix63), count=5
+  PASS entries row long0 ino=101
+  PASS long0 hit_count persisted/returned = 4 (got 4)
+  PASS long1 hit_count=1
+  PASS L64 hit_count=2 (got 2)
+  PASS /api/stats cache_entries=5 ({'ok': True, 'cache_entries': 5, 'db_rows': 5, 'lookups': 10, 'misses': 1, 'hit_rate': 0.9})
+  PASS stats records at least one miss
+  PASS GET / serves Chinese frontend index
+  PASS index references app.js and styles.css
+  PASS app.js served and talks to API
+  PASS styles.css served
+  PASS after restart rows still 5 (count=5)
+  PASS hit_count survived restart = 4 (got 4)
+  PASS node mapping survived restart
+
+E2E: 31 checks, 0 failures
+E2E RESULT: PASS
+RESULT PASS  product-e2e (log: /home/ys/feedback/uidreczz28jVH1ZeumH/acceptance/reports/8-product-e2e.log)
+
+==================================================
+ACCEPTANCE VERDICT: PASS (all steps green)

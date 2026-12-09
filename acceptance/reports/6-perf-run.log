@@ -1,0 +1,24 @@
+entries=10000 (expect 10000)
+checksum=2604494999999
+add samples (ns/op): 24.18 22.76 26.73 -> median 24.18 (budget <= 40)
+lookup samples (ns/op): 27.91 23.91 -> best 23.91 (budget <= 35)
+lookup counted  :    23.70 ns/op  (reference)
+lookup short9  :    11.31 ns/op  (reference)
+lookup L32 x3  :     6.37 ns/op  (reference)
+long32 three names all found: YES
+hit_count[names[0]]=500 (expect 500)
+stats: entries=10000 lookups=5000000 misses=0
+BENCH RESULT: PASS
+
+===== warm rerun =====
+entries=10000 (expect 10000)
+checksum=2604494999999
+add samples (ns/op): 31.20 28.71 26.36 -> median 28.71 (budget <= 40)
+lookup samples (ns/op): 23.00 24.53 -> best 23.00 (budget <= 35)
+lookup counted  :    27.52 ns/op  (reference)
+lookup short9  :    10.97 ns/op  (reference)
+lookup L32 x3  :     6.36 ns/op  (reference)
+long32 three names all found: YES
+hit_count[names[0]]=500 (expect 500)
+stats: entries=10000 lookups=5000000 misses=0
+BENCH RESULT: PASS

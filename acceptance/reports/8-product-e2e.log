@@ -1,0 +1,36 @@
+== e2e workspace: /tmp/dentcache-e2e-eei_l3ag
+== server port: 45715
+  PASS GET /api/health -> ok
+  PASS POST 32-char name 1 -> created (status=200, b'{"ok":true,"created":true,"name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1","ino":101}')
+  PASS POST 32-char name 2 -> created (status=200, b'{"ok":true,"created":true,"name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2","ino":102}')
+  PASS POST 32-char name 3 -> created (status=200, b'{"ok":true,"created":true,"name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa3","ino":103}')
+  PASS duplicate add of same 32-char name is idempotent (created=false)
+  PASS lookup 32-char name ...1 -> ino 101 (got 101)
+  PASS lookup 32-char name ...2 -> ino 102 (got 102)
+  PASS lookup 32-char name ...3 -> ino 103 (got 103)
+  PASS long names never alias each other
+  PASS 64-char fixture length
+  PASS POST 64-char name
+  PASS lookup 64-char name -> 6400
+  PASS 63-char prefix distinct from 64-char name
+  PASS 64-char name still -> 6400 (not prefix)
+  PASS 65-char name rejected with 400
+  PASS missing name -> found=false, ino=-1
+  PASS /api/entries JSON (ctype=application/json; charset=utf-8)
+  PASS exactly 5 rows (3 long + L64 + prefix63), count=5
+  PASS entries row long0 ino=101
+  PASS long0 hit_count persisted/returned = 4 (got 4)
+  PASS long1 hit_count=1
+  PASS L64 hit_count=2 (got 2)
+  PASS /api/stats cache_entries=5 ({'ok': True, 'cache_entries': 5, 'db_rows': 5, 'lookups': 10, 'misses': 1, 'hit_rate': 0.9})
+  PASS stats records at least one miss
+  PASS GET / serves Chinese frontend index
+  PASS index references app.js and styles.css
+  PASS app.js served and talks to API
+  PASS styles.css served
+  PASS after restart rows still 5 (count=5)
+  PASS hit_count survived restart = 4 (got 4)
+  PASS node mapping survived restart
+
+E2E: 31 checks, 0 failures
+E2E RESULT: PASS

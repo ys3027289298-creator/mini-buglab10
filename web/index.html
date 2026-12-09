@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>目录缓存 · dentcache</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">dn</span>
+      <div>
+        <h1>服务端目录缓存</h1>
+        <p class="sub">名字 → 节点号 · 支持 1–64 字符完整名字 · 每条命中次数落库展示</p>
+      </div>
+    </div>
+    <div class="status-pill" id="health-pill">检测中…</div>
+  </header>
+
+  <main class="wrap">
+    <section class="cards" id="stats-cards" aria-label="缓存统计">
+      <div class="card"><div class="card-label">目录条目</div><div class="card-value" id="stat-count">–</div></div>
+      <div class="card"><div class="card-label">累计查询</div><div class="card-value" id="stat-lookups">–</div></div>
+      <div class="card"><div class="card-label">未命中</div><div class="card-value warn" id="stat-misses">–</div></div>
+      <div class="card"><div class="card-label">命中率</div><div class="card-value good" id="stat-rate">–</div>
+        <div class="rate-bar"><div class="rate-fill" id="rate-fill" style="width:0%"></div></div>
+      </div>
+    </section>
+
+    <section class="panel-grid">
+      <section class="panel">
+        <h2>加入目录项</h2>
+        <form id="add-form" class="form-row">
+          <label class="field grow">
+            <span>名字（1–64 字符）<em id="name-len">0</em></span>
+            <input id="add-name" name="name" maxlength="128" autocomplete="off"
+                   placeholder="例如：三十二字符的目录项名字…………" required />
+          </label>
+          <label class="field narrow">
+            <span>节点号</span>
+            <input id="add-ino" name="ino" type="number" min="0" step="1" placeholder="9" required />
+          </label>
+          <button type="submit" class="btn primary">加入缓存</button>
+        </form>
+        <div id="add-msg" class="msg" role="status"></div>
+      </section>
+
+      <section class="panel">
+        <h2>按名字查询</h2>
+        <form id="lookup-form" class="form-row">
+          <label class="field grow">
+            <span>名字</span>
+            <input id="lookup-name" autocomplete="off" placeholder="输入完整名字（含 32 字符长名）" />
+          </label>
+          <button type="submit" class="btn">查询</button>
+        </form>
+        <div id="lookup-result" class="lookup-result" role="status">尚未查询</div>
+      </section>
+    </section>
+
+    <section class="panel table-panel">
+      <div class="table-head">
+        <h2>缓存表目录项 <span class="muted">（来自数据库 directory_cache，每 2 秒刷新）</span></h2>
+        <button id="refresh-btn" class="btn ghost" type="button">立即刷新</button>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:46%">名字</th>
+              <th style="width:14%">节点号</th>
+              <th style="width:18%">命中次数</th>
+              <th style="width:22%">操作</th>
+            </tr>
+          </thead>
+          <tbody id="entries-body">
+            <tr><td colspan="4" class="muted center">加载中…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="foot">
+      内存缓存：<code>include/dentcache.h</code> / <code>src/dentcache.c</code>（开放寻址哈希，精确全名匹配）·
+      持久化表：<code>db/directory_cache.sql</code>（SQLite，MySQL 等价 DDL 同目录）·
+      接口：<code>GET /api/entries</code>、<code>GET /api/lookup</code>、<code>POST /api/entries</code>
+    </footer>
+  </main>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
