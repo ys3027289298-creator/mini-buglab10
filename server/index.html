@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>写盘队列深度监控 · wqueue</title>
+<style>
+  :root { color-scheme: light; --line:#d8dee9; --ink:#1f2933; --muted:#64748b;
+          --accent:#1d4ed8; --ok:#15803d; --bad:#b91c1c; --bg:#f6f8fb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+         background:var(--bg); color:var(--ink); }
+  header { padding:18px 24px 10px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:13px; }
+  main { padding:8px 24px 40px; max-width:1080px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px;
+          padding:16px 18px; margin:14px 0; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th, td { text-align:right; padding:8px 10px; border-bottom:1px solid #eef2f7; }
+  th:first-child, td:first-child { text-align:left; }
+  th { color:var(--muted); font-weight:600; font-size:12px; }
+  td.depth { font-size:18px; font-weight:700; color:var(--accent); }
+  .empty { color:var(--muted); padding:18px 4px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); }
+  input { padding:7px 9px; border:1px solid var(--line); border-radius:7px; font-size:14px;
+          width:130px; color:var(--ink); background:#fff; }
+  input[name=queue] { width:150px; }
+  button { padding:8px 14px; border:0; border-radius:7px; background:var(--accent); color:#fff;
+           font-size:14px; cursor:pointer; }
+  button.secondary { background:#475569; }
+  button:hover { filter:brightness(1.08); }
+  button:disabled { opacity:.55; cursor:wait; }
+  #msg { margin-top:12px; font-size:13px; white-space:pre-wrap; min-height:20px; }
+  #msg.ok { color:var(--ok); } #msg.err { color:var(--bad); }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--ok);
+         margin-right:6px; vertical-align:middle; }
+  code { background:#eef2f7; padding:1px 5px; border-radius:4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>写盘队列深度监控</h1>
+  <div class="sub"><span class="dot"></span>接口 <code>GET /api/queues</code> 每 1 秒轮询；
+    合并规则：同一扇区的多次写不合并，只有首尾严格相邻的扇区区间才合并。</div>
+</header>
+<main>
+  <section class="card">
+    <table aria-label="队列深度">
+      <thead>
+        <tr><th>队列</th><th>当前深度</th><th>累计写入</th><th>已落盘原始写</th>
+            <th>落盘合并组</th><th>合并动作数</th></tr>
+      </thead>
+      <tbody id="rows"><tr><td colspan="6" class="empty">等待接口数据…</td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <label>队列名
+        <input name="queue" value="q0" autocomplete="off">
+      </label>
+      <label>起始扇区
+        <input name="sec" type="number" value="100" min="0">
+      </label>
+      <label>长度(扇区)
+        <input name="len" type="number" value="1" min="1">
+      </label>
+      <label>次数
+        <input name="count" type="number" value="20" min="1" max="100000">
+      </label>
+      <button id="btnSame">写入同扇区 N 次</button>
+      <button id="btnChain" class="secondary">写入相邻扇区链</button>
+      <button id="btnFlush" class="secondary">立即合并落盘</button>
+    </div>
+    <div id="msg"></div>
+  </section>
+</main>
+
+<script>
+const $ = (n) => document.querySelector(`[name=${n}]`);
+const msg = document.getElementById('msg');
+function setMsg(text, kind) { msg.textContent = text; msg.className = kind || ''; }
+
+async function refresh() {
+  try {
+    const r = await fetch('/api/queues', { cache: 'no-store' });
+    const data = await r.json();
+    const tb = document.getElementById('rows');
+    if (!data.queues || data.queues.length === 0) {
+      tb.innerHTML = '<tr><td colspan="6" class="empty">还没有队列接收过写</td></tr>';
+      return;
+    }
+    tb.innerHTML = data.queues.map(q => `
+      <tr>
+        <td>${escapeHtml(q.name)}</td>
+        <td class="depth">${q.depth}</td>
+        <td>${q.total_writes}</td>
+        <td>${q.total_landed}</td>
+        <td>${q.total_groups}</td>
+        <td>${q.total_merges}</td>
+      </tr>`).join('');
+  } catch (e) {
+    setMsg('接口请求失败：' + e, 'err');
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function post(path, body) {
+  const r = await fetch(path, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  });
+  const text = await r.text();
+  let j; try { j = JSON.parse(text); } catch { j = { raw: text }; }
+  if (!r.ok || j.ok === 0) throw new Error(text);
+  return j;
+}
+
+function form() {
+  return {
+    queue: $('queue').value.trim() || 'q0',
+    sec: Number($('sec').value || 0),
+    len: Number($('len').value || 1),
+    count: Math.min(100000, Math.max(1, Number($('count').value || 1))),
+  };
+}
+
+async function burst(mode) {
+  const f = form();
+  const btns = document.querySelectorAll('button');
+  btns.forEach(b => b.disabled = true);
+  try {
+    if (mode === 'same') {
+      for (let i = 0; i < f.count; i++)
+        await post('/api/write', { queue: f.queue, sec: f.sec, len: f.len });
+      setMsg(`已向 ${f.queue} 同扇区 ${f.sec} 写入 ${f.count} 次（未合并，深度应为 ${f.count}）。`, 'ok');
+    } else if (mode === 'chain') {
+      for (let i = 0; i < f.count; i++)
+        await post('/api/write', { queue: f.queue, sec: f.sec + i * f.len, len: f.len });
+      setMsg(`已向 ${f.queue} 写入 ${f.count} 条相邻扇区写（${f.sec} 起，步长 ${f.len}）。`, 'ok');
+    } else if (mode === 'flush') {
+      const j = await post('/api/flush', { queue: f.queue });
+      setMsg(`flush ${f.queue}：落盘组 ${j.groups_landed}，合并动作 ${j.merges}。`, 'ok');
+    }
+    await refresh();
+  } catch (e) {
+    setMsg('操作失败：' + e.message, 'err');
+  } finally {
+    btns.forEach(b => b.disabled = false);
+  }
+}
+
+document.getElementById('btnSame').onclick = () => burst('same');
+document.getElementById('btnChain').onclick = () => burst('chain');
+document.getElementById('btnFlush').onclick = () => burst('flush');
+refresh();
+setInterval(refresh, 1000);
+</script>
+</body>
+</html>

@@ -32,6 +32,11 @@ run: all
 clean:
 	rm -rf build
 
+# wqueue 八条验收标准 + 服务端/数据库/接口/对象存储端到端核对：
+#   make accept
+accept:
+	bash acceptance/run_acceptance.sh
+
 -include $(wildcard build/*/*.d)
 
-.PHONY: all run clean
+.PHONY: all run clean accept
