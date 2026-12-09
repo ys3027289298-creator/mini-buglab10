@@ -3,13 +3,19 @@ BASE ?= -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD
 MODE ?= asan
 ifeq ($(MODE),asan)
 SAN := -fsanitize=address,undefined -fno-omit-frame-pointer
+OPT :=
 else ifeq ($(MODE),tsan)
 SAN := -fsanitize=thread
+OPT :=
+else ifeq ($(MODE),release)
+SAN :=
+OPT := -O2
 else
 SAN :=
+OPT :=
 endif
-CFLAGS := $(BASE) $(SAN)
-LDFLAGS := $(SAN)
+CFLAGS := $(BASE) $(SAN) $(OPT)
+LDFLAGS := $(SAN) $(OPT)
 
 SRCS := $(wildcard src/*.c)
 OBJS := $(SRCS:src/%.c=build/$(MODE)/%.o)
