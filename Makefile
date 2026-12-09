@@ -29,6 +29,15 @@ build/$(MODE)/test_%: tests/test_%.c $(OBJS) | build/$(MODE)
 run: all
 	@for t in $(TESTS); do echo "== $$t"; ./$$t; echo "exit=$$?"; done
 
+# 15 纳秒/次的取事件开销在开启优化、关掉 sanitizer 的构建下才有意义。
+bench: | build/bench
+	$(CC) -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -O2 -DBENCH \
+		tests/test_iopoller.c src/iopoller.c -o build/bench/test_iopoller
+	./build/bench/test_iopoller
+
+build/bench:
+	mkdir -p build/bench
+
 clean:
 	rm -rf build
 
